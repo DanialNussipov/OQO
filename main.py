@@ -1,9 +1,7 @@
 import pandas as pd
 import re
 from fastapi import FastAPI, HTTPException
-"""апишка принимает в себя номер группы и из этого выводит
-среднюю цену, топ квартиру
-"""
+
 FILE_PATH = r'C:\\Users\\Danial\\Desktop\\Appartments\\Excel\\flats_dedup_almaty.xlsx'
 df = pd.read_excel(FILE_PATH)
 
@@ -13,46 +11,56 @@ DASH_RE = re.compile(r"[—–]")
 EXCLAIM_RE = re.compile(r"[!‼]")
 DIGIT_RE = re.compile(r"\d+\s*$")
 
-def is_liquid(address: str) -> bool:
+def is_valid(address: str) -> bool:
      if not isinstance(address, str) or not address.strip():
           return False
      if DASH_RE.search(address):
           return False
      if EXCLAIM_RE.search(address):
           return False
-    
      last_segment = address.split(",")[-1].strip()
      if not DIGIT_RE.search(last_segment):
           return False
-    
      return True
-
-# df['fullAddress_clean'] = df['fullAddress'].fillna('').astype(str).str.strip()
-
-# df['is_liquid'] = df['fullAddress_clean'].apply(is_liquid)
-# liquid_df = df[df['is_liquid']].copy()
-
 
 @app.get(
      '/group_info', 
+     tags=['Квартиры'],
      summary="Информация по группе"
 )
-def get_by_group(group_num: int):
+def get_by_group(group_num: int) -> dict:
      group_df = df[df['duplicateGroup'] == group_num]
      if group_df.empty:
           raise HTTPException(status_code=404, detail='Group is not found')
-     
-     counts = group_df['fullAddress'].value_counts()
-     top_address = counts.index[0]
-     top_address_count = int(counts.iloc[0])
-     
-     average_price = float(group_df['cost'].mean())
-     is_liquid_address = is_liquid(top_address)
-     
+     #top address
+     counts_address = group_df['fullAddress'].value_counts()
+     top_address = str(counts_address.index[0])
+          # top_address_count = int(counts_address.iloc[0])
+     #is liquid
+     is_valid_address = bool(is_valid(top_address))
+     #top_pubBY
+     counts_pubBy = group_df['publishedBy'].value_counts()
+     top_pubBy = str(counts_pubBy.index[0])
+     #average price
+     avg_cost = group_df['cost'].mean()
+     average_price = int(avg_cost) if pd.notna(avg_cost) else None
+     #top_area
+     counts_area = group_df['area'].value_counts()
+     top_area = int(counts_area.index[0])
+     #top 'year'
+     counts_year = group_df['constructionYear'].value_counts()
+     top_year = int(counts_year.index[0])
+     #top house type
+     counts_Housetype = group_df['houseType'].value_counts()
+     top_HouseType = str(counts_Housetype.index[0])
+
      return {
           "group_num": group_num,
           "top_address": top_address,
-          "top_address_count": top_address_count,
+          "address_valid":is_valid_address,
+          "top_published_by": top_pubBy,
           "average_price": average_price,
-          "address_valid":is_liquid_address
+          "top_area":top_area,
+          "top_year":top_year,
+          "top_house_type":top_HouseType
     }
