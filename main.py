@@ -2,7 +2,7 @@ import pandas as pd
 import re
 from fastapi import FastAPI, HTTPException
 
-FILE_PATH = r'C:\\Users\\Danial\\Desktop\\Appartments\\Excel\\flats_dedup_almaty.xlsx'
+FILE_PATH = r'flats_dedup_almaty.xlsx'
 df = pd.read_excel(FILE_PATH)
 
 app = FastAPI(title="Flats Liquidity API")
@@ -22,7 +22,7 @@ def first_num_in_address(address: str) -> str:
           result.append(item)
           if re.match(r'^\d', item):
               break
-     return ', '.join(result)
+     return ', '.join(result)     
 
 def is_valid(address: str) -> bool:
      if not isinstance(address, str) or not address.strip():
@@ -47,7 +47,14 @@ def get_by_group(group_num: int) -> str:
           raise HTTPException(status_code=404, detail='Group is not found')
      #top address
      counts_address = group_df['fullAddress'].value_counts()
-     top_address = first_num_in_address(str(counts_address.index[0]))
+     zapas_address = first_num_in_address(str(counts_address.index[0]))
+     top_address = None
+     for address in counts_address.index:
+          if is_valid(address):
+               top_address = first_num_in_address(str(address))
+               break
+     if top_address == None:
+          top_address = zapas_address
      # top_address_count = int(counts_address.iloc[0])
      #is liquid
      is_valid_address = bool(is_valid(top_address))
@@ -79,7 +86,7 @@ def get_by_group(group_num: int) -> str:
      counts_Housetype = group_df['houseType'].value_counts()
      top_HouseType = str(counts_Housetype.index[0])
      
-     record = f'address: {top_address}, valid: {bool(is_valid)}, publishedBy: {top_pubBy}, average cost: {average_price}, area: {top_area}, roomCount: {top_roomC}, floor: {top_floor}, totalFloors: {top_tot_floor}, houseType: {top_HouseType}, condition: {top_condition}, constructionYear: {top_year}'
+     record = f'address: {top_address}, valid: {bool(is_valid_address)}, publishedBy: {top_pubBy}, average cost: {average_price}, area: {top_area}, roomCount: {top_roomC}, floor: {top_floor}, totalFloors: {top_tot_floor}, houseType: {top_HouseType}, condition: {top_condition}, constructionYear: {top_year}'
      return record
 #      return {
 #           "group_num": group_num,
