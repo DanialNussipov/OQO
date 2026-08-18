@@ -9,7 +9,20 @@ app = FastAPI(title="Flats Liquidity API")
 
 DASH_RE = re.compile(r"[—–]")
 EXCLAIM_RE = re.compile(r"[!‼]")
-DIGIT_RE = re.compile(r"\d+\s*$")
+DIGIT_RE = re.compile(r"\d+([/a-zA-Zа-яА-Я0-9кК]*)\s*$")
+
+def first_num_in_address(address: str) -> str: 
+     parts = re.split(r',\s*|\s+[-—–]\s*', address)
+     result = []
+     for part in parts:
+          item = part.strip()
+          if not item:
+              continue
+            
+          result.append(item)
+          if re.match(r'^\d', item):
+              break
+     return ', '.join(result)
 
 def is_valid(address: str) -> bool:
      if not isinstance(address, str) or not address.strip():
@@ -34,8 +47,8 @@ def get_by_group(group_num: int) -> dict:
           raise HTTPException(status_code=404, detail='Group is not found')
      #top address
      counts_address = group_df['fullAddress'].value_counts()
-     top_address = str(counts_address.index[0])
-          # top_address_count = int(counts_address.iloc[0])
+     top_address = first_num_in_address(str(counts_address.index[0]))
+     # top_address_count = int(counts_address.iloc[0])
      #is liquid
      is_valid_address = bool(is_valid(top_address))
      #top_pubBY
@@ -47,6 +60,18 @@ def get_by_group(group_num: int) -> dict:
      #top_area
      counts_area = group_df['area'].value_counts()
      top_area = int(counts_area.index[0])
+     #room_count
+     counts_room = group_df['roomCount'].value_counts()
+     top_roomC = int(counts_room.index[0])
+     #floor_count
+     counts_floor = group_df['floor'].value_counts()
+     top_floor = int(counts_floor.index[0])
+     #total_floor
+     counts_tot_floor = group_df['totalFloors'].value_counts()
+     top_tot_floor = int(counts_tot_floor.index[0])
+     #total_condition
+     counts_condition = group_df['condition'].value_counts()
+     top_condition = str(counts_condition.index[0])
      #top 'year'
      counts_year = group_df['constructionYear'].value_counts()
      top_year = int(counts_year.index[0])
@@ -61,6 +86,10 @@ def get_by_group(group_num: int) -> dict:
           "top_published_by": top_pubBy,
           "average_price": average_price,
           "top_area":top_area,
-          "top_year":top_year,
-          "top_house_type":top_HouseType
+          "room_count": top_roomC,
+          "floor": top_floor,
+          "total_floor": top_tot_floor,
+          "top_house_type":top_HouseType,
+          "condition": top_condition,
+          "top_year":top_year
     }
