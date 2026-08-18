@@ -41,7 +41,7 @@ def is_valid(address: str) -> bool:
      tags=['Квартиры'],
      summary="Информация по группе"
 )
-def get_by_group(group_num: int) -> dict:
+def get_by_group(group_num: int) -> str:
      group_df = df[df['duplicateGroup'] == group_num]
      if group_df.empty:
           raise HTTPException(status_code=404, detail='Group is not found')
@@ -78,18 +78,20 @@ def get_by_group(group_num: int) -> dict:
      #top house type
      counts_Housetype = group_df['houseType'].value_counts()
      top_HouseType = str(counts_Housetype.index[0])
-
-     return {
-          "group_num": group_num,
-          "top_address": top_address,
-          "address_valid":is_valid_address,
-          "top_published_by": top_pubBy,
-          "average_price": average_price,
-          "top_area":top_area,
-          "room_count": top_roomC,
-          "floor": top_floor,
-          "total_floor": top_tot_floor,
-          "top_house_type":top_HouseType,
-          "condition": top_condition,
-          "top_year":top_year
-    }
+     
+     record = f'address: {top_address}, valid: {bool(is_valid)}, publishedBy: {top_pubBy}, average cost: {average_price}, area: {top_area}, roomCount: {top_roomC}, floor: {top_floor}, totalFloors: {top_tot_floor}, houseType: {top_HouseType}, condition: {top_condition}, constructionYear: {top_year}'
+     return record
+#      return {
+#           "group_num": group_num,
+#           "top_address": top_address,
+#           "address_valid":is_valid_address,
+#           "top_published_by": top_pubBy,
+#           "average_price": average_price,
+#           "top_area":top_area,
+#           "room_count": top_roomC,
+#           "floor": top_floor,
+#           "total_floor": top_tot_floor,
+#           "top_house_type":top_HouseType,
+#           "condition": top_condition,
+#           "top_year":top_year
+#     }
